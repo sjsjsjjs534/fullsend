@@ -9,8 +9,8 @@
 #   source .github/scripts/openshell-version.sh
 
 # renovate: datasource=github-tags depName=NVIDIA/OpenShell
-OPENSHELL_VERSION=0.0.72
-OPENSHELL_SHA=8cb16de9eae4c44d7d31e1493747d8c10abb5963
+OPENSHELL_VERSION=0.0.74
+OPENSHELL_SHA=45614a3fb6b0d8e9bcc2b192bac2328ba21a9a09
 
 export OPENSHELL_VERSION OPENSHELL_SHA
 
