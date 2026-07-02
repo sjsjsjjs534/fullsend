@@ -450,6 +450,16 @@ func TestReviewWorkflowContent(t *testing.T) {
 	assert.Contains(t, s, "pull-requests: write")
 }
 
+func TestReviewSkillSuppressesSelfDismissedFindings(t *testing.T) {
+	content, err := FullsendRepoFile("skills/pr-review/SKILL.md")
+	require.NoError(t, err)
+	s := string(content)
+	assert.Contains(t, s, "Self-dismissed finding filter")
+	assert.Contains(t, s, "convention-compliant")
+	assert.Contains(t, s, "Do not include it as a low/info finding")
+	assert.Contains(t, s, "Post-filter invariant")
+}
+
 func TestFixWorkflowContent(t *testing.T) {
 	content, err := FullsendRepoFile(".github/workflows/fix.yml")
 	require.NoError(t, err)

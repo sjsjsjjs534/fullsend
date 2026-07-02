@@ -605,6 +605,47 @@ isolation.
    }
    ```
 
+#### 6d-1. Self-dismissed finding filter
+
+Before running PR-specific checks, scan the challenger-adjudicated
+finding set (or the pre-challenger fallback set if the challenger
+failed) for findings whose own text concludes the flagged behavior is
+acceptable. Remove the finding when its description, remediation, or
+evidence says the behavior is convention-compliant, documented,
+expected, explicitly allowed, consistent with project norms, or follows
+the repository's stated convention.
+
+Common examples:
+
+- A `missing-authorization` finding says the PR title lacks a linked
+  GitHub issue, then acknowledges that the referenced Jira ticket is the
+  documented authorization convention.
+- A style finding flags a naming pattern, then states the name matches
+  the repository's existing documented pattern.
+- A docs finding flags missing documentation, then notes the relevant
+  documentation already covers the changed behavior.
+
+When a finding self-dismisses:
+
+1. Remove it from the finding set.
+2. Do not include it as a low/info finding, because the final review
+   should surface reviewer action, not analysis that already resolved
+   itself as a non-issue.
+3. Do not preserve it in the body text or sticky-comment summary.
+
+If the finding contains both a real issue and a convention-compliant
+detail, rewrite it to keep only the actionable issue and remove the
+self-dismissing language. If no concrete remediation remains after that
+rewrite, remove the finding.
+
+This filter does not suppress `protected-path` notices produced by
+step 6e. Protected paths always require human attention; reconciliation
+can downgrade their severity, but not remove them entirely.
+
+**Post-filter invariant:** no final finding may say or imply that its
+own premise is acceptable, expected, documented, convention-compliant,
+or explicitly authorized.
+
 #### 6e. PR-specific checks (orchestrator-only)
 
 These checks are NOT delegated to sub-agents. They apply PR-level
