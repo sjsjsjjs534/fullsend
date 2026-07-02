@@ -115,30 +115,33 @@ var reusableAgentConcurrencyExpectations = map[string]stageConcurrencyExpectatio
 	},
 }
 
+// ADR 62: Stage jobs inlined into reusable-dispatch.yml. Concurrency groups now use
+// fromJSON(needs.route.outputs.event_payload).* instead of github.event.* (payload
+// passed from route job). Groups include -agent- suffix to match standalone workflows.
 var dispatchStageConcurrencyExpectations = map[string]stageConcurrencyExpectation{
 	"triage": {
-		groupPrefix: "fullsend-triage-",
-		groupMust:   []string{"github.repository", "github.event.issue.number", "github.event.pull_request.number"},
+		groupPrefix: "fullsend-triage-agent-",
+		groupMust:   []string{"github.repository", "fromJSON(needs.route.outputs.event_payload).issue.number", "fromJSON(needs.route.outputs.event_payload).pull_request.number"},
 	},
 	"code": {
-		groupPrefix: "fullsend-code-",
-		groupMust:   []string{"github.repository", "github.event.issue.number", "github.event.pull_request.number"},
+		groupPrefix: "fullsend-code-agent-",
+		groupMust:   []string{"github.repository", "fromJSON(needs.route.outputs.event_payload).issue.number", "fromJSON(needs.route.outputs.event_payload).pull_request.number"},
 	},
 	"review": {
-		groupPrefix: "fullsend-review-",
-		groupMust:   []string{"github.repository", "github.event.pull_request.number", "github.event.issue.number"},
+		groupPrefix: "fullsend-review-agent-",
+		groupMust:   []string{"github.repository", "fromJSON(needs.route.outputs.event_payload).pull_request.number", "fromJSON(needs.route.outputs.event_payload).issue.number"},
 	},
 	"fix": {
-		groupPrefix: "fullsend-fix-",
-		groupMust:   []string{"github.repository", "github.event.pull_request.number", "github.event.issue.number"},
+		groupPrefix: "fullsend-fix-agent-",
+		groupMust:   []string{"github.repository", "fromJSON(needs.route.outputs.event_payload).pull_request.number", "fromJSON(needs.route.outputs.event_payload).issue.number"},
 	},
 	"retro": {
-		groupPrefix: "fullsend-retro-",
-		groupMust:   []string{"github.repository", "github.event.pull_request.number", "github.event.issue.number"},
+		groupPrefix: "fullsend-retro-agent-",
+		groupMust:   []string{"github.repository", "fromJSON(needs.route.outputs.event_payload).pull_request.number", "fromJSON(needs.route.outputs.event_payload).issue.number"},
 	},
 	"prioritize": {
-		groupPrefix: "fullsend-prioritize-",
-		groupMust:   []string{"github.repository", "github.event.issue.number", "github.event.pull_request.number"},
+		groupPrefix: "fullsend-prioritize-agent-",
+		groupMust:   []string{"github.repository", "fromJSON(needs.route.outputs.event_payload).issue.number", "fromJSON(needs.route.outputs.event_payload).pull_request.number"},
 	},
 }
 
@@ -197,15 +200,9 @@ func TestWorkflowCallInputAlignment(t *testing.T) {
 		{"scaffold/prioritize.yml", loadRenderedScaffoldCaller(".github/workflows/prioritize.yml"), "prioritize"},
 	}
 
-	// Also validate reusable-dispatch.yml's stage jobs.
-	dispatchContent := loadRepoFile(".github/workflows/reusable-dispatch.yml")
-	for _, stage := range []string{"triage", "code", "review", "fix", "retro", "prioritize"} {
-		pairs = append(pairs, callerPair{
-			callerName:   fmt.Sprintf("reusable-dispatch/%s", stage),
-			callerSource: dispatchContent,
-			jobName:      stage,
-		})
-	}
+	// ADR 62: reusable-dispatch.yml jobs are inlined (no uses: field), so skip them
+	// from input alignment validation. This test validates caller→reusable interface
+	// contracts, which don't apply to inlined jobs.
 
 	for _, pair := range pairs {
 		t.Run(pair.callerName, func(t *testing.T) {
@@ -320,10 +317,10 @@ func TestReusableDispatchProjectNumberInput(t *testing.T) {
 	require.True(t, ok, "reusable-dispatch.yml should declare project_number input")
 	assert.False(t, input.Required, "project_number should be optional (not all orgs use prioritize)")
 
-	// Verify the prioritize job passes it through.
+	// ADR 62: prioritize job inlined, project_number used directly in env var
 	s := string(content)
-	assert.True(t, strings.Contains(s, "project_number: ${{ inputs.project_number }}"),
-		"prioritize job should thread project_number from dispatch inputs")
+	assert.True(t, strings.Contains(s, "PRIORITIZE_PROJECT_NUMBER: ${{ inputs.project_number }}"),
+		"prioritize job should use project_number from dispatch inputs")
 }
 
 // TestReusableDispatchStageConcurrency validates per-role cancel-in-progress groups
@@ -407,6 +404,10 @@ func TestThinCallerStageConcurrency(t *testing.T) {
 // references stage workflows with fully-qualified paths, not relative (./) paths.
 // Relative paths resolve against the caller's repo, which breaks per-repo mode
 // where the caller is an external repo without these workflow files.
+//
+// ADR 62: Stage workflows are now inlined into reusable-dispatch.yml (no uses: lines)
+// to avoid version skew. This test confirms jobs have no uses: field (inlined jobs
+// have steps: instead).
 func TestReusableDispatchUsesFullyQualifiedPaths(t *testing.T) {
 	content, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "reusable-dispatch.yml"))
 	require.NoError(t, err)
@@ -419,18 +420,15 @@ func TestReusableDispatchUsesFullyQualifiedPaths(t *testing.T) {
 		t.Run(stage, func(t *testing.T) {
 			job, ok := caller.Jobs[stage]
 			require.True(t, ok, "job %q not found", stage)
-			assert.True(t, strings.HasPrefix(job.Uses, "fullsend-ai/fullsend/"),
-				"job %q uses: must be fully-qualified (got %q); relative paths break per-repo mode",
-				stage, job.Uses)
-			assert.True(t, strings.Contains(job.Uses, "@"),
-				"job %q uses: must include a @ref suffix (got %q)",
-				stage, job.Uses)
+			// ADR 62: inlined jobs have no uses: field (empty string means inlined)
+			assert.Equal(t, "", job.Uses,
+				"job %q should be inlined (no uses: field) per ADR 62", stage)
 		})
 	}
 }
 
 // TestReusableDispatchWorkflowContent validates PR-context gating in per-repo
-// reusable-dispatch.yml routing (per-org dispatch.yml unchanged).
+// reusable-dispatch.yml routing (per-org reusable-dispatch.yml unchanged).
 func TestReusableDispatchWorkflowContent(t *testing.T) {
 	content, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "reusable-dispatch.yml"))
 	require.NoError(t, err)
@@ -450,11 +448,11 @@ func TestRoleCheckCaseBranches(t *testing.T) {
 	cases := []workflowCase{
 		{
 			"reusable-dispatch.yml",
-			loadRepoFile(".github/workflows/reusable-dispatch.yml"),
+			loadRepoFile(".github/workflows/reusable-reusable-dispatch.yml"),
 		},
 		{
-			"scaffold/dispatch.yml",
-			loadScaffoldFile(".github/workflows/dispatch.yml"),
+			"scaffold/reusable-dispatch.yml",
+			loadScaffoldFile(".github/workflows/reusable-reusable-dispatch.yml"),
 		},
 	}
 

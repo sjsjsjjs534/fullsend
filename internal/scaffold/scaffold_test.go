@@ -51,7 +51,7 @@ func TestFileModeMatchesFilesystem(t *testing.T) {
 
 func TestFullsendRepoFilesExist(t *testing.T) {
 	expected := []string{
-		".github/workflows/dispatch.yml",
+		".github/workflows/reusable-dispatch.yml",
 		".github/workflows/triage.yml",
 		".github/workflows/code.yml",
 		".github/workflows/review.yml",
@@ -113,7 +113,7 @@ func TestShimWorkflowCallTemplateContent(t *testing.T) {
 	assert.Contains(t, s, "stop-fix:")
 	assert.Contains(t, s, "event_action:")
 	assert.Contains(t, s, "id-token: write")
-	assert.Contains(t, s, "__ORG__/.fullsend/.github/workflows/dispatch.yml@main")
+	assert.Contains(t, s, "__ORG__/.fullsend/.github/workflows/reusable-dispatch.yml@main")
 	// Dispatch concurrency group (no cancel — thin callers handle per-stage cancellation)
 	assert.Contains(t, s, "fullsend-dispatch-${{")
 	assert.Contains(t, s, "cancel-in-progress: false")
@@ -191,7 +191,7 @@ func TestShimTriggerParity(t *testing.T) {
 }
 
 func TestDispatchWorkflowContent(t *testing.T) {
-	content, err := FullsendRepoFile(".github/workflows/dispatch.yml")
+	content, err := FullsendRepoFile(".github/workflows/reusable-dispatch.yml")
 	require.NoError(t, err)
 	s := string(content)
 	assert.Contains(t, s, "workflow_call:")
@@ -256,7 +256,7 @@ func TestDispatchWorkflowContent(t *testing.T) {
 	assert.Contains(t, s, "|| true")
 	assert.Contains(t, s, "Invalid stage name")
 	assert.Contains(t, s, `^[a-z][a-z0-9_-]*$`)
-	assert.Contains(t, s, "dispatch.yml")
+	assert.Contains(t, s, "reusable-dispatch.yml")
 	assert.Contains(t, s, "self-dispatch guard")
 	assert.Contains(t, s, "Scanned")
 	assert.Contains(t, s, "skipped")

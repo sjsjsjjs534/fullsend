@@ -153,6 +153,8 @@ func isVendoredReusableWorkflow(path string) bool {
 		return false
 	}
 	base := path[strings.LastIndex(path, "/")+1:]
+	// ADR 62: reusable-dispatch.yml is vendored for per-repo mode.
+	// Other reusable-*.yml files are still vendored for per-org mode (until ADR 44 removes it).
 	return strings.HasPrefix(base, "reusable-") && strings.HasSuffix(base, ".yml")
 }
 

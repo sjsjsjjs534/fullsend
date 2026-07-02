@@ -2,7 +2,6 @@ package scaffold
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
 
 	"github.com/fullsend-ai/fullsend/internal/config"
@@ -123,11 +122,9 @@ func reusableDispatchUses(opts RenderOptions) string {
 	return uses
 }
 
-// RenderDispatchPerRepoStagePaths rewrites stage workflow paths for vendored
-// per-repo installs so reusable workflows reference .github/workflows/ (required
-// by GitHub Actions for local reusable workflow references).
+// RenderDispatchPerRepoStagePaths is deprecated (ADR 62: stage workflows inlined
+// into reusable-dispatch.yml, no uses: lines to rewrite). Kept for backward
+// compatibility; returns content unchanged.
 func RenderDispatchPerRepoStagePaths(content []byte) []byte {
-	return dispatchStageUses.ReplaceAll(content, []byte(`uses: ./.github/workflows/reusable-$1.yml`))
+	return content
 }
-
-var dispatchStageUses = regexp.MustCompile(`uses: fullsend-ai/fullsend/\.github/workflows/reusable-([a-z-]+)\.yml@[^\s]+`)

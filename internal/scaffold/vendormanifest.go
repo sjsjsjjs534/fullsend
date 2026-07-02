@@ -92,8 +92,12 @@ func isSafeVendoredRepoPath(path string) bool {
 	if strings.HasPrefix(p, ".defaults/") || strings.HasPrefix(p, ".fullsend/") {
 		return true
 	}
-	if strings.HasPrefix(p, ".github/workflows/reusable-") && strings.HasSuffix(p, ".yml") {
-		return true
+	// Allow reusable-*.yml workflows.
+	if strings.HasPrefix(p, ".github/workflows/") && strings.HasSuffix(p, ".yml") {
+		base := filepath.Base(p)
+		if strings.HasPrefix(base, "reusable-") {
+			return true
+		}
 	}
 	if strings.HasPrefix(p, ".github/actions/") {
 		return true
@@ -135,8 +139,8 @@ func (m *VendorManifest) CleanupPaths(workflowPrefix string) []string {
 }
 
 var vendoredReusableWorkflows = []string{
-	"reusable-code.yml",
 	"reusable-dispatch.yml",
+	"reusable-code.yml",
 	"reusable-fix.yml",
 	"reusable-prioritize.yml",
 	"reusable-retro.yml",
@@ -148,6 +152,7 @@ var vendoredDefaultsInfraPaths = []string{
 	"action.yml",
 	".github/actions/check-e2e-authorization/action.yml",
 	".github/actions/mint-token/action.yml",
+	".github/actions/prepare-workspace/action.yml",
 	".github/actions/setup-gcp/action.yml",
 	".github/actions/validate-enrollment/action.yml",
 	".github/scripts/install-openshell.sh",
@@ -196,7 +201,25 @@ func enumerateLegacyFlatVendoredPaths(workflowPrefix string) ([]string, error) {
 		}
 	}
 
+	// ADR 62: reusable-dispatch.yml renamed to dispatch.yml. Old name is legacy.
+	// reusable-*.yml stage workflows are legacy (now inlined into dispatch.yml).
+	legacyWorkflows := []string{
+		"reusable-code.yml",
+		"reusable-dispatch.yml",
+		"reusable-fix.yml",
+		"reusable-prioritize.yml",
+		"reusable-retro.yml",
+		"reusable-review.yml",
+		"reusable-triage.yml",
+	}
+	// Current workflows from vendoredReusableWorkflows list.
 	for _, name := range vendoredReusableWorkflows {
+		add(".github/workflows/" + name)
+		if workflowPrefix != "" {
+			add(workflowPrefix + ".github/workflows/" + name)
+		}
+	}
+	for _, name := range legacyWorkflows {
 		add(".github/workflows/" + name)
 		// Include legacy per-repo paths for cleanup.
 		if workflowPrefix != "" {

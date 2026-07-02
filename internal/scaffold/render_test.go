@@ -100,6 +100,8 @@ func TestWalkUpstreamIncludesReusableWorkflows(t *testing.T) {
 	}
 }
 
+// TestRenderDispatchPerRepoStagePaths is deprecated (ADR 62: stage workflows
+// inlined, no uses: lines exist). Kept to verify function is a no-op.
 func TestRenderDispatchPerRepoStagePaths(t *testing.T) {
 	var raw []byte
 	err := WalkUpstream(func(path string, content []byte) error {
@@ -112,9 +114,8 @@ func TestRenderDispatchPerRepoStagePaths(t *testing.T) {
 	require.NotEmpty(t, raw)
 
 	rendered := RenderDispatchPerRepoStagePaths(raw)
-	assert.Contains(t, string(rendered), "uses: ./.github/workflows/reusable-triage.yml")
-	assert.Contains(t, string(rendered), "uses: ./.github/workflows/reusable-prioritize.yml")
-	assert.NotContains(t, string(rendered), "uses: fullsend-ai/fullsend/.github/workflows/reusable-triage.yml@v0")
+	// ADR 62: function is deprecated and returns content unchanged
+	assert.Equal(t, raw, rendered, "RenderDispatchPerRepoStagePaths should be a no-op (ADR 62)")
 }
 
 func assertFreeOfRenderPlaceholders(t *testing.T, out string) {
@@ -131,6 +132,8 @@ func assertFreeOfRenderPlaceholders(t *testing.T, out string) {
 	}
 }
 
+// TestRenderDispatchPerRepoStagePathsIgnoresOtherRepos is deprecated (ADR 62).
+// Function now no-op, test verifies it returns input unchanged.
 func TestRenderDispatchPerRepoStagePathsIgnoresOtherRepos(t *testing.T) {
 	input := []byte("uses: evil-org/evil-repo/.github/workflows/reusable-triage.yml@v0\n")
 	rendered := RenderDispatchPerRepoStagePaths(input)

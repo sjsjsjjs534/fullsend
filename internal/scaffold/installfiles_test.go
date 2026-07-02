@@ -75,7 +75,8 @@ func TestCollectPerRepoInstallFiles_Vendored(t *testing.T) {
 	files, err := CollectPerRepoInstallFiles(true, "", "")
 	require.NoError(t, err)
 	require.NotEmpty(t, files)
-	assert.Contains(t, string(files[0].Content), "reusable-")
+	// ADR 62: shim references reusable-dispatch.yml (stage workflows inlined)
+	assert.Contains(t, string(files[0].Content), "reusable-dispatch.yml")
 }
 
 func TestCustomizedDirsForPrefix(t *testing.T) {
